@@ -28,8 +28,29 @@ export const colors = {
   palm: '#2F5D3A',
   palmDark: '#24482D',
   gopuram: '#C4661F',
+  /** Periya Kovil vimana: farther than the gateway, so a shade lighter */
+  templeFar: '#D27530',
   paddyLight: '#FFF8EE',
   paddyOrange: '#F2A863',
+
+  /** Delta landscape: river, fields, trees */
+  water: '#8DC3BD',
+  waterLight: '#D3EAE2',
+  waterBank: '#5F7F3A',
+  fieldGreen: '#93AB55',
+  fieldGreenDark: '#768F40',
+  seedling: '#55772F',
+  treeFar: '#8F9F5E',
+  treeNear: '#62803A',
+
+  /** Birds */
+  crow: '#1F1B1A',
+  crowNeck: '#57514D',
+  egret: '#FFFFFF',
+  egretShade: '#E9DFD1',
+  beak: '#E8B53A',
+  legs: '#3A2A1C',
+  flock: '#5A2C14',
 
   /** Character */
   skin: '#A9633A',

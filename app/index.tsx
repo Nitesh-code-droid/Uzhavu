@@ -18,6 +18,7 @@ import { FarmerCharacter } from '@/components/uzhavu/FarmerCharacter';
 import { MicDock } from '@/components/uzhavu/MicDock';
 import { SplashOverlay } from '@/components/uzhavu/SplashOverlay';
 import { StateLabel } from '@/components/uzhavu/StateLabel';
+import { SceneLife } from '@/components/uzhavu/SceneLife';
 import { SunsetScene } from '@/components/uzhavu/SunsetScene';
 import { UzhavuLogo } from '@/components/uzhavu/UzhavuLogo';
 import { border, colors, fonts, radius, spacing } from '@/constants/uzhavu-theme';
@@ -111,6 +112,7 @@ export default function VoiceScreen() {
                 height={stage.height}
                 sunCenterY={stage.height * 0.42}
               />
+              <SceneLife width={stage.width} height={stage.height} />
               <View style={[styles.characterSlot, { bottom: LABEL_BAND - 6 }]}>
                 <FarmerCharacter
                   state={state}

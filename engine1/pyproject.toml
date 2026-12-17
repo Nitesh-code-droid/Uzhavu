@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tamil-speech"
+version = "0.1.0"
+description = "Tamil Speech-to-Text (Whisper) and Text-to-Speech (AI4Bharat Indic-TTS) backend"
+requires-python = ">=3.10,<3.11"
+
+[tool.setuptools.packages.find]
+include = ["tamil_speech*"]

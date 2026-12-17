@@ -107,11 +107,7 @@ function VoiceScreen() {
         <View style={styles.stage} onLayout={onStageLayout}>
           {stage.width > 0 ? (
             <>
-              <SunsetScene
-                width={stage.width}
-                height={stage.height}
-                sunCenterY={stage.height * 0.42}
-              />
+              <SunsetScene width={stage.width} height={stage.height} />
               <SceneLife width={stage.width} height={stage.height} />
               <View style={[styles.characterSlot, { bottom: LABEL_BAND - 6 }]}>
                 <FarmerCharacter

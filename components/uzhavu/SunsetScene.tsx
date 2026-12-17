@@ -1,12 +1,12 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { colors } from '@/constants/uzhavu-theme';
 
 /**
  * Flat layered sunset behind the character.
- * Three hard-edged sky bands, one large sun disc, the Thanjavur Periya Kovil,
+ * Three hard-edged sky bands, a low setting sun on the right, the Thanjavur Periya Kovil,
  * a distant tree line and coconut palms on the horizon, the Kaveri along the
  * horizon, an irrigation channel through flooded paddy, crows and egrets.
  * No gradients anywhere. Moving life (flying birds, water shimmer) is drawn by
@@ -16,8 +16,6 @@ import { colors } from '@/constants/uzhavu-theme';
 interface Props {
   width: number;
   height: number;
-  /** Disc centre — keeps the sun behind the farmer's head. */
-  sunCenterY?: number;
 }
 
 /** Shared layout so the animated layer lines up with the static scene. */
@@ -36,16 +34,21 @@ export function sceneGeometry(width: number, height: number) {
     top: riverBottom,
     bottom: height,
   };
-  return { horizon, ground, riverTop, riverBottom, channel };
+  // Setting sun: low over the right-hand horizon, sinking behind the tree line,
+  // balancing the temple on the left and clear of the farmer's head.
+  const sun = {
+    cx: width * 0.785,
+    r: Math.max(22, Math.min(width * 0.1, height * 0.085, 56)),
+    cy: 0,
+  };
+  sun.cy = horizon - sun.r * 0.55;
+  return { horizon, ground, riverTop, riverBottom, channel, sun };
 }
 
-export function SunsetScene({ width, height, sunCenterY }: Props) {
-  const { horizon, ground, riverBottom, channel } = sceneGeometry(width, height);
+export function SunsetScene({ width, height }: Props) {
+  const { horizon, ground, riverBottom, channel, sun } = sceneGeometry(width, height);
   const band1 = height * 0.36;
   const band2 = height * 0.62;
-  const sunCy = sunCenterY ?? height * 0.36;
-  const sunR = Math.min(width * 0.3, height * 0.19);
-  const sunCx = width * 0.5;
   const unit = Math.min(1.6, Math.max(0.8, width / 400));
 
   const ch = channel;
@@ -59,16 +62,12 @@ export function SunsetScene({ width, height, sunCenterY }: Props) {
         <Rect x={0} y={band1} width={width} height={band2 - band1} fill={colors.skyPeach} />
         <Rect x={0} y={band2} width={width} height={horizon - band2} fill={colors.skyOrange} />
 
-        {/* Sun disc behind the head */}
-        <Circle cx={sunCx} cy={sunCy} r={sunR} fill={colors.sunDisc} />
-        <Circle
-          cx={sunCx}
-          cy={sunCy}
-          r={sunR}
-          fill="none"
-          stroke={colors.sunset}
-          strokeWidth={2}
-        />
+        {/* Setting sun: flat glow rings, then a disc slightly flattened by the low horizon */}
+        <Circle cx={sun.cx} cy={sun.cy} r={sun.r * 3.1} fill={colors.sunGlow} opacity={0.18} />
+        <Circle cx={sun.cx} cy={sun.cy} r={sun.r * 2.2} fill={colors.sunGlow} opacity={0.26} />
+        <Circle cx={sun.cx} cy={sun.cy} r={sun.r * 1.5} fill={colors.sunGlow} opacity={0.38} />
+        <Ellipse cx={sun.cx} cy={sun.cy} rx={sun.r} ry={sun.r * 0.93} fill={colors.sunDisc} />
+        <Ellipse cx={sun.cx} cy={sun.cy} rx={sun.r * 0.72} ry={sun.r * 0.67} fill={colors.sunCore} />
 
         {/* Distant tree line along the horizon */}
         <TreeLine width={width} horizon={horizon} unit={unit} />
@@ -88,6 +87,24 @@ export function SunsetScene({ width, height, sunCenterY }: Props) {
         <Rect x={0} y={horizon} width={width} height={riverBottom - horizon} fill={colors.water} />
         <Rect x={0} y={horizon} width={width} height={1.5} fill={colors.waterBank} opacity={0.6} />
         <Rect x={0} y={riverBottom} width={width} height={2.5} fill={colors.waterBank} />
+
+        {/* Sun's reflection: a broken golden path on the river under the disc */}
+        {[0.22, 0.45, 0.68].map((f, i) => {
+          const y = horizon + (riverBottom - horizon) * f;
+          const w = sun.r * (1.5 - i * 0.35);
+          return (
+            <Rect
+              key={`glint-${i}`}
+              x={sun.cx - w / 2 + (i % 2 ? sun.r * 0.12 : 0)}
+              y={y - 1}
+              width={w}
+              height={Math.max(1.6, (riverBottom - horizon) * 0.13)}
+              rx={1}
+              fill={colors.sunCore}
+              opacity={0.85 - i * 0.15}
+            />
+          );
+        })}
 
         {/* Paddy: flooded strips that mirror the sky, with seedling rows */}
         {[0, 1, 2, 3].map((row) => {
@@ -290,7 +307,7 @@ function Palm({ x, y, scale }: { x: number; y: number; scale: number }) {
  * Flat fills only; the farther vimana is a shade lighter than the nearer gateway.
  */
 function PeriyaKovil({ width, horizon }: { width: number; horizon: number }) {
-  // Vimana base width, capped so the tower stays below the sun and clear of the farmer.
+  // Vimana base width, capped so the tower stays clear of the farmer.
   const B = Math.min(width * 0.2, (horizon * 0.62) / 2.35, 120);
   const cx = width * 0.19;
   const far = colors.templeFar;

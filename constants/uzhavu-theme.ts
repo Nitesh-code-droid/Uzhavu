@@ -25,6 +25,9 @@ export const colors = {
   skyPeach: '#FFD9B4',
   skyOrange: '#F69A4B',
   sunDisc: '#F2B33D',
+  /** Low-sun core and the flat glow rings around it */
+  sunCore: '#FFD877',
+  sunGlow: '#FFC86B',
   palm: '#2F5D3A',
   palmDark: '#24482D',
   gopuram: '#C4661F',

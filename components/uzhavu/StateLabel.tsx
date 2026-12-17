@@ -2,34 +2,33 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
+import { STRINGS } from '@/constants/uzhavu-i18n';
 import { colors, fonts, lineHeights } from '@/constants/uzhavu-theme';
+import { useLanguage } from '@/hooks/use-language';
 import type { AgentState } from '@/hooks/use-voice-agent';
 
-const LABELS: Record<AgentState, { ta: string; en: string }> = {
-  idle: { ta: 'தயார்', en: 'Ready' },
-  listening: { ta: 'கேட்கிறேன்', en: 'Listening' },
-  thinking: { ta: 'யோசிக்கிறேன்', en: 'Thinking' },
-  speaking: { ta: 'பேசுகிறேன்', en: 'Speaking' },
-};
-
-/** Large Tamil state word with a small English caption underneath. */
+/** Large state word in the chosen language with a small caption in the other one. */
 export function StateLabel({ state }: { state: AgentState }) {
-  const label = LABELS[state];
+  const { lang, t } = useLanguage();
+  const primary = t.state[state];
+  const secondary = STRINGS[lang === 'ta' ? 'en' : 'ta'].state[state];
 
   return (
     <View
       style={styles.wrap}
       accessible
       accessibilityRole="header"
-      accessibilityLabel={`நிலை: ${label.ta}, ${label.en}`}
+      accessibilityLabel={t.stateA11y(primary, secondary)}
     >
-      <Animated.View key={`${state}-ta`} entering={FadeIn.duration(220)} exiting={FadeOut.duration(120)}>
+      <Animated.View key={`${state}-${lang}-p`} entering={FadeIn.duration(220)} exiting={FadeOut.duration(120)}>
         <Text style={styles.tamil} numberOfLines={1} adjustsFontSizeToFit>
-          {label.ta}
+          {primary}
         </Text>
       </Animated.View>
-      <Animated.View key={`${state}-en`} entering={FadeIn.duration(260)} exiting={FadeOut.duration(120)}>
-        <Text style={styles.english}>{label.en.toUpperCase()}</Text>
+      <Animated.View key={`${state}-${lang}-s`} entering={FadeIn.duration(260)} exiting={FadeOut.duration(120)}>
+        <Text style={lang === 'ta' ? styles.english : styles.secondaryTamil}>
+          {lang === 'ta' ? secondary.toUpperCase() : secondary}
+        </Text>
       </Animated.View>
     </View>
   );
@@ -53,6 +52,14 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: colors.saffron,
     letterSpacing: 2.4,
+    marginTop: 1,
+    textAlign: 'center',
+  },
+  secondaryTamil: {
+    fontFamily: fonts.headingBold,
+    fontSize: 11,
+    color: colors.saffron,
+    letterSpacing: 0.6,
     marginTop: 1,
     textAlign: 'center',
   },

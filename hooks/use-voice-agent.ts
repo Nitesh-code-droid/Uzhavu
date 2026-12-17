@@ -1,5 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+
+import {
+  FALLBACK_ANSWER,
+  GREETING,
+  MOCK_TURNS,
+  type Bilingual,
+  type Lang,
+} from '@/constants/uzhavu-i18n';
 
 export type AgentState = 'idle' | 'listening' | 'thinking' | 'speaking';
 
@@ -8,8 +16,19 @@ export type Speaker = 'user' | 'assistant';
 export interface Message {
   id: string;
   role: Speaker;
+  /** Text in the current language. */
   text: string;
 }
+
+/** Stored form: mocked lines keep both languages so the toggle can re-render them. */
+interface StoredMessage {
+  id: string;
+  role: Speaker;
+  content: Bilingual | string;
+}
+
+const localize = (content: Bilingual | string, lang: Lang) =>
+  typeof content === 'string' ? content : content[lang];
 
 export interface VoiceAgent {
   state: AgentState;
@@ -31,36 +50,7 @@ export interface VoiceAgent {
   forceState: (next: AgentState) => void;
 }
 
-/* ------------------------------------------------------------------ */
-/* Mock script — replace with real STT output once speech is wired in. */
-/* ------------------------------------------------------------------ */
-
-const GREETING =
-  'வணக்கம்! நான் உழவு, உங்கள் உழவன் நண்பன். என்ன தெரிந்து கொள்ள வேண்டும்?';
-
-interface MockTurn {
-  question: string;
-  answer: string;
-}
-
-/** Each completed listening turn consumes the next pair. */
-const MOCK_TURNS: MockTurn[] = [
-  {
-    question: 'நெல் பயிருக்கு எப்போது பூச்சி மருந்து தெளிக்க வேண்டும்?',
-    answer:
-      'நாளை மழை பெய்ய வாய்ப்பு உள்ளது. இன்று தெளிக்க வேண்டாம். மழை நின்ற பிறகு, காலை நேரத்தில் தெளிப்பது நல்லது.',
-  },
-  {
-    question: 'நெல் விளைச்சலுக்கு எவ்வளவு தண்ணீர் தேவை?',
-    answer:
-      'நடவு செய்த பிறகு இரண்டு சென்டிமீட்டர் தண்ணீர் போதும். பூக்கும் நேரத்தில் ஐந்து சென்டிமீட்டர் வரை வைத்துக் கொள்ளுங்கள்.',
-  },
-  {
-    question: 'மானாவாரி உரம் எப்போது போட வேண்டும்?',
-    answer:
-      'நடவு செய்து பதினைந்து நாட்கள் கழித்து முதல் தவணை போடுங்கள். அதன் பிறகு முப்பது நாட்களில் இரண்டாம் தவணை போடலாம்.',
-  },
-];
+/* Mock script lives in constants/uzhavu-i18n.ts — replace with real STT output once speech is wired in. */
 
 /** Roughly how long the mocked speech lasts at Tamil reading pace. */
 const speechDuration = (text: string) => Math.max(2600, 700 + text.length * 46);
@@ -72,25 +62,22 @@ const SILENCE_MS = 4000;
 let messageSeq = 0;
 const nextId = () => `m${++messageSeq}`;
 
-/** Keyword-based stand-in for the future LLM reply. */
-function mockAnswerFor(text: string): string {
-  if (text.includes('மழை') || text.includes('பூச்சி')) {
-    return MOCK_TURNS[0].answer;
-  }
-  if (text.includes('தண்ணீர்') || text.includes('நீர்')) {
-    return MOCK_TURNS[1].answer;
-  }
-  if (text.includes('உரம்')) {
-    return MOCK_TURNS[2].answer;
-  }
-  return 'சரி, கேட்டுக்கொண்டேன். உங்கள் நிலத்தின் ஈரப்பதத்தைப் பார்த்து, நாளை காலையில் மீண்டும் சொல்கிறேன்.';
+/** Keyword-based stand-in for the future LLM reply. Matches Tamil or English keywords. */
+function mockAnswerFor(text: string): Bilingual {
+  const lower = text.toLowerCase();
+  const turn = MOCK_TURNS.find((t) => t.keywords.some((k) => lower.includes(k)));
+  return turn ? turn.answer : FALLBACK_ANSWER;
 }
 
-export function useVoiceAgent(): VoiceAgent {
+export function useVoiceAgent(lang: Lang = 'ta'): VoiceAgent {
   const [state, setState] = useState<AgentState>('idle');
-  const [messages, setMessages] = useState<Message[]>([
-    { id: nextId(), role: 'assistant', text: GREETING },
+  const [stored, setStored] = useState<StoredMessage[]>(() => [
+    { id: nextId(), role: 'assistant', content: GREETING },
   ]);
+  const messages = useMemo<Message[]>(
+    () => stored.map((m) => ({ id: m.id, role: m.role, text: localize(m.content, lang) })),
+    [stored, lang],
+  );
   const [highlightIndex, setHighlightIndex] = useState(-1);
 
   const amplitude = useSharedValue(0);
@@ -104,7 +91,7 @@ export function useVoiceAgent(): VoiceAgent {
   const turnIndex = useRef(0);
 
   const last = messages[messages.length - 1];
-  const currentCaption = last?.text ?? GREETING;
+  const currentCaption = last?.text ?? GREETING[lang];
   const speaker: Speaker = last?.role ?? 'assistant';
 
   const clearTimers = useCallback(() => {
@@ -186,15 +173,22 @@ export function useVoiceAgent(): VoiceAgent {
   );
 
   /* Mocked reasoning delay — REAL LLM: await the response here. */
+  const langRef = useRef(lang);
+  langRef.current = lang;
+
   const thinkThenSpeak = useCallback(
-    (answer: string) => {
+    (answer: Bilingual) => {
       clearTimers();
       stopAmplitudeLoop();
       stopHighlightLoop();
       amplitude.value = withTiming(0, { duration: 200 });
       setHighlightIndex(-1);
       setState('thinking');
-      later(() => speak(answer), THINKING_MS);
+      later(() => {
+        // The answer joins the conversation as it starts being spoken.
+        setStored((prev) => [...prev, { id: nextId(), role: 'assistant', content: answer }]);
+        speak(answer[langRef.current]);
+      }, THINKING_MS);
     },
     [amplitude, clearTimers, later, speak, stopAmplitudeLoop, stopHighlightLoop],
   );
@@ -209,7 +203,7 @@ export function useVoiceAgent(): VoiceAgent {
     turnIndex.current += 1;
 
     // REAL STT: this message comes from the recognizer transcript.
-    setMessages((prev) => [...prev, { id: nextId(), role: 'user', text: turn.question }]);
+    setStored((prev) => [...prev, { id: nextId(), role: 'user', content: turn.question }]);
     thinkThenSpeak(turn.answer);
   }, [amplitude, clearTimers, stopAmplitudeLoop, thinkThenSpeak]);
 
@@ -246,7 +240,7 @@ export function useVoiceAgent(): VoiceAgent {
       if (!trimmed) return;
       clearTimers();
       stopHighlightLoop();
-      setMessages((prev) => [...prev, { id: nextId(), role: 'user', text: trimmed }]);
+      setStored((prev) => [...prev, { id: nextId(), role: 'user', content: trimmed }]);
       thinkThenSpeak(mockAnswerFor(trimmed));
     },
     [clearTimers, stopHighlightLoop, thinkThenSpeak],
@@ -292,6 +286,17 @@ export function useVoiceAgent(): VoiceAgent {
       stopHighlightLoop,
     ],
   );
+
+  /* Switching language mid-answer stops the old-language speech; the caption re-renders translated. */
+  const prevLang = useRef(lang);
+  useEffect(() => {
+    if (prevLang.current === lang) return;
+    prevLang.current = lang;
+    if (stateRef.current === 'speaking') {
+      clearTimers();
+      goIdle();
+    }
+  }, [lang, clearTimers, goIdle]);
 
   useEffect(
     () => () => {

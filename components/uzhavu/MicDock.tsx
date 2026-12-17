@@ -12,6 +12,7 @@ import * as Haptics from 'expo-haptics';
 import Svg, { Path, Rect } from 'react-native-svg';
 
 import { border, colors, fonts, hardShadow, radius, spacing } from '@/constants/uzhavu-theme';
+import { useLanguage } from '@/hooks/use-language';
 import type { AgentState } from '@/hooks/use-voice-agent';
 
 interface Props {
@@ -29,6 +30,7 @@ const buzz = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.M
 };
 
 export function MicDock({ state, onMicPress, onSendText, onReplay, replayEnabled }: Props) {
+  const { t } = useLanguage();
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState('');
   const inputRef = useRef<TextInput>(null);
@@ -60,12 +62,12 @@ export function MicDock({ state, onMicPress, onSendText, onReplay, replayEnabled
             ref={inputRef}
             value={draft}
             onChangeText={setDraft}
-            placeholder="உங்கள் கேள்வியை எழுதுங்கள்…"
+            placeholder={t.typePlaceholder}
             placeholderTextColor="#9A7A62"
             style={styles.input}
             multiline
             maxLength={240}
-            accessibilityLabel="உங்கள் கேள்வியை தமிழில் எழுதுங்கள்"
+            accessibilityLabel={t.typeInputLabel}
             onSubmitEditing={submit}
             returnKeyType="send"
             blurOnSubmit
@@ -73,10 +75,10 @@ export function MicDock({ state, onMicPress, onSendText, onReplay, replayEnabled
           <Pressable
             onPress={submit}
             accessibilityRole="button"
-            accessibilityLabel="கேள்வியை அனுப்பு"
+            accessibilityLabel={t.sendLabel}
             style={({ pressed }) => [styles.sendBtn, pressed && styles.sendBtnPressed]}
           >
-            <Text style={styles.sendText}>அனுப்பு</Text>
+            <Text style={styles.sendText}>{t.send}</Text>
           </Pressable>
         </View>
         <Pressable
@@ -85,11 +87,11 @@ export function MicDock({ state, onMicPress, onSendText, onReplay, replayEnabled
             Keyboard.dismiss();
           }}
           accessibilityRole="button"
-          accessibilityLabel="எழுத்து பயன்முறையை மூடு"
+          accessibilityLabel={t.closeTyping}
           style={styles.cancelRow}
           hitSlop={8}
         >
-          <Text style={styles.cancelText}>குரல் பயன்முறைக்குத் திரும்பு</Text>
+          <Text style={styles.cancelText}>{t.backToVoice}</Text>
         </Pressable>
       </View>
     );
@@ -104,7 +106,7 @@ export function MicDock({ state, onMicPress, onSendText, onReplay, replayEnabled
             setTyping(true);
           }}
           accessibilityRole="button"
-          accessibilityLabel="தட்டச்சு செய்து கேள்"
+          accessibilityLabel={t.typeButton}
           style={({ pressed }) => [styles.sideBtn, pressed && styles.sideBtnPressed]}
           hitSlop={6}
         >
@@ -121,13 +123,9 @@ export function MicDock({ state, onMicPress, onSendText, onReplay, replayEnabled
             accessibilityRole="button"
             accessibilityState={{ selected: listening }}
             accessibilityLabel={
-              listening
-                ? 'கேட்பதை நிறுத்து'
-                : busy
-                  ? 'பேச்சை நிறுத்திவிட்டு மீண்டும் கேள்'
-                  : 'பேசத் தொடங்கு'
+              listening ? t.micStop : busy ? t.micInterrupt : t.micStart
             }
-            accessibilityHint="தட்டினால் உழவு உங்கள் கேள்வியைக் கேட்கும்"
+            accessibilityHint={t.micHint}
             style={({ pressed }) => [
               styles.micBtn,
               listening && styles.micBtnOn,
@@ -145,7 +143,7 @@ export function MicDock({ state, onMicPress, onSendText, onReplay, replayEnabled
           }}
           disabled={!replayEnabled}
           accessibilityRole="button"
-          accessibilityLabel="கடைசி பதிலை மீண்டும் கேள்"
+          accessibilityLabel={t.replay}
           accessibilityState={{ disabled: !replayEnabled }}
           style={({ pressed }) => [
             styles.sideBtn,
@@ -159,11 +157,7 @@ export function MicDock({ state, onMicPress, onSendText, onReplay, replayEnabled
       </View>
 
       <Text style={styles.hint} accessibilityElementsHidden>
-        {listening
-          ? 'பேசுங்கள்… முடிந்ததும் மீண்டும் தட்டவும்'
-          : busy
-            ? 'தட்டினால் பதிலை நிறுத்தலாம்'
-            : 'கேட்க மைக்கைத் தட்டவும்'}
+        {listening ? t.hintListening : busy ? t.hintBusy : t.hintIdle}
       </Text>
     </View>
   );

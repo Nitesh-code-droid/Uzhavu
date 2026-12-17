@@ -30,6 +30,11 @@ no `expo prebuild`, no `android/` or `ios/` folders, no custom dev client.
   history, and the mic dock (mic / keyboard / replay last answer).
 - Splash moment where the brand disc springs in and the rays fade in one by one.
 
+- Tamil ⇄ English toggle (the தமிழ் | EN pill, top right). It switches every label, hint and
+  screen-reader string, and the mocked conversation re-renders in the chosen language.
+- Ambient scene life: Thanjavur Periya Kovil on the horizon, the Kaveri and an irrigation
+  channel through flooded paddy, egrets and crows in the fields, birds crossing the sky.
+
 **Preview all four animations:** long-press the உழவு wordmark in the top bar to open the
 hidden dev panel and force any state.
 
@@ -38,10 +43,12 @@ hidden dev panel and force any state.
 ```
 app/_layout.tsx              fonts + native splash, safe-area provider, one route
 app/index.tsx                the single voice-conversation screen
-components/uzhavu/           UzhavuLogo, FarmerCharacter, SunsetScene, StateLabel,
+components/uzhavu/           UzhavuLogo, FarmerCharacter, SunsetScene, SceneLife, StateLabel,
                              CaptionPanel, ConversationHistory, MicDock, BorderPattern,
                              DevStatePanel, SplashOverlay
 hooks/use-voice-agent.ts     the only source of state: mocked STT → thinking → TTS
+hooks/use-language.tsx       Tamil / English context used by every component
+constants/uzhavu-i18n.ts     all UI strings + mocked conversation content, in both languages
 constants/uzhavu-theme.ts    colours, spacing, radius, borders, fonts
 ```
 

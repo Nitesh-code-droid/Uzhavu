@@ -22,18 +22,21 @@ import { SceneLife } from '@/components/uzhavu/SceneLife';
 import { SunsetScene } from '@/components/uzhavu/SunsetScene';
 import { UzhavuLogo } from '@/components/uzhavu/UzhavuLogo';
 import { border, colors, fonts, radius, spacing } from '@/constants/uzhavu-theme';
+import { LanguageProvider, useLanguage } from '@/hooks/use-language';
 import { useVoiceAgent, type AgentState } from '@/hooks/use-voice-agent';
-
-const STATE_ANNOUNCEMENT: Record<AgentState, string> = {
-  idle: 'உழவு தயார்',
-  listening: 'உழவு கேட்கிறது',
-  thinking: 'உழவு யோசிக்கிறது',
-  speaking: 'உழவு பேசுகிறது',
-};
 
 const LABEL_BAND = 46;
 
-export default function VoiceScreen() {
+export default function VoiceRoute() {
+  return (
+    <LanguageProvider>
+      <VoiceScreen />
+    </LanguageProvider>
+  );
+}
+
+function VoiceScreen() {
+  const { lang, t, toggleLang } = useLanguage();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [stage, setStage] = useState({ width: 0, height: 0 });
@@ -54,15 +57,15 @@ export default function VoiceScreen() {
     sendText,
     forceState,
     replayLastAnswer,
-  } = useVoiceAgent();
+  } = useVoiceAgent(lang);
 
   /* Announce state changes to screen readers. */
   const announced = useRef<AgentState | null>(null);
   useEffect(() => {
     if (announced.current === state) return;
     announced.current = state;
-    AccessibilityInfo.announceForAccessibility(STATE_ANNOUNCEMENT[state]);
-  }, [state]);
+    AccessibilityInfo.announceForAccessibility(t.announce[state]);
+  }, [state, t]);
 
   const onStageLayout = useCallback((e: LayoutChangeEvent) => {
     const { width: w, height: h } = e.nativeEvent.layout;
@@ -91,16 +94,13 @@ export default function VoiceScreen() {
             onLongPress={() => setDevOpen(true)}
             delayLongPress={600}
             accessibilityRole="image"
-            accessibilityLabel="உழவு சின்னம்"
+            accessibilityLabel={t.logoLabel}
             hitSlop={8}
           >
             <UzhavuLogo size={30} />
           </Pressable>
 
-          <View style={styles.langChip}>
-            <View style={styles.langDot} />
-            <Text style={styles.langText}>தமிழ்</Text>
-          </View>
+          <LanguageToggle lang={lang} onToggle={toggleLang} label={t.langToggleLabel} />
         </View>
 
         {/* Stage: flat sunset scene + the uzhavar */}
@@ -179,6 +179,35 @@ export default function VoiceScreen() {
   );
 }
 
+/** Two-segment pill: the active language is filled in sunset orange. */
+function LanguageToggle({
+  lang,
+  onToggle,
+  label,
+}: {
+  lang: 'ta' | 'en';
+  onToggle: () => void;
+  label: string;
+}) {
+  return (
+    <Pressable
+      onPress={onToggle}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: lang === 'en' }}
+      accessibilityLabel={label}
+      hitSlop={8}
+      style={({ pressed }) => [styles.langChip, pressed && styles.langChipPressed]}
+    >
+      <View style={[styles.langSeg, lang === 'ta' && styles.langSegOn]}>
+        <Text style={[styles.langText, lang === 'ta' && styles.langTextOn]}>தமிழ்</Text>
+      </View>
+      <View style={[styles.langSeg, lang === 'en' && styles.langSegOn]}>
+        <Text style={[styles.langTextEn, lang === 'en' && styles.langTextOn]}>EN</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   root: {
     flex: 1,
@@ -197,25 +226,39 @@ const styles = StyleSheet.create({
   langChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: 4,
+    padding: 2,
     borderRadius: radius.pill,
     borderWidth: border.width,
     borderColor: colors.brown,
     backgroundColor: colors.white,
-    minHeight: 28,
+    minHeight: 30,
   },
-  langDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+  langChipPressed: {
+    opacity: 0.85,
+  },
+  langSeg: {
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    minWidth: 34,
+    alignItems: 'center',
+  },
+  langSegOn: {
     backgroundColor: colors.sunset,
   },
   langText: {
     fontFamily: fonts.headingMedium,
     fontSize: 13,
     color: colors.brown,
+  },
+  langTextEn: {
+    fontFamily: fonts.latinBold,
+    fontSize: 12,
+    letterSpacing: 0.6,
+    color: colors.brown,
+  },
+  langTextOn: {
+    color: colors.white,
   },
   stage: {
     flex: 1,

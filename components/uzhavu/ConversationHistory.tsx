@@ -4,6 +4,7 @@ import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { border, colors, fonts, lineHeights, radius, spacing } from '@/constants/uzhavu-theme';
+import { useLanguage } from '@/hooks/use-language';
 import type { Message } from '@/hooks/use-voice-agent';
 
 interface Props {
@@ -14,6 +15,7 @@ interface Props {
 
 /** Scrollable plain-bubble transcript pulled up from the caption handle. */
 export function ConversationHistory({ visible, messages, onClose }: Props) {
+  const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
 
@@ -24,7 +26,7 @@ export function ConversationHistory({ visible, messages, onClose }: Props) {
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="உரையாடலை மூடு"
+          accessibilityLabel={t.closeHistory}
         />
         <Animated.View
           entering={SlideInDown.duration(260)}
@@ -38,17 +40,17 @@ export function ConversationHistory({ visible, messages, onClose }: Props) {
           <View style={styles.grabber} />
           <View style={styles.header}>
             <View>
-              <Text style={styles.title}>உரையாடல்</Text>
-              <Text style={styles.subtitle}>CONVERSATION · {messages.length} MESSAGES</Text>
+              <Text style={styles.title}>{t.history}</Text>
+              <Text style={styles.subtitle}>{t.historySubtitle(messages.length)}</Text>
             </View>
             <Pressable
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel="மூடு"
+              accessibilityLabel={t.close}
               style={styles.close}
               hitSlop={8}
             >
-              <Text style={styles.closeText}>மூடு</Text>
+              <Text style={styles.closeText}>{t.close}</Text>
             </Pressable>
           </View>
 

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { border, colors, fonts, hardShadow, lineHeights, radius, spacing } from '@/constants/uzhavu-theme';
+import { useLanguage } from '@/hooks/use-language';
 import type { Speaker } from '@/hooks/use-voice-agent';
 
 interface Props {
@@ -27,6 +28,7 @@ export function CaptionPanel({
   onOpenHistory,
   historyCount,
 }: Props) {
+  const { t } = useLanguage();
   const words = caption.split(' ').filter(Boolean);
   const isAssistant = speaker === 'assistant';
 
@@ -35,7 +37,7 @@ export function CaptionPanel({
       <Pressable
         onPress={onOpenHistory}
         accessibilityRole="button"
-        accessibilityLabel="உரையாடலைத் திற"
+        accessibilityLabel={t.openHistory}
         hitSlop={12}
         style={styles.handleHit}
       >
@@ -52,11 +54,11 @@ export function CaptionPanel({
           <Pressable
             onPress={onOpenHistory}
             accessibilityRole="button"
-            accessibilityLabel={`உரையாடல் வரலாறு, ${historyCount} செய்திகள்`}
+            accessibilityLabel={t.historyButton(historyCount)}
             hitSlop={12}
             style={styles.historyBtn}
           >
-            <Text style={styles.historyText}>உரையாடல்</Text>
+            <Text style={styles.historyText}>{t.history}</Text>
             <ChevronUp />
           </Pressable>
         </View>

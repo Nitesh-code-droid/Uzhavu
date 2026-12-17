@@ -1,5 +1,5 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { border, colors, fonts, hardShadow, lineHeights, radius, spacing } from '@/constants/uzhavu-theme';
@@ -15,10 +15,16 @@ interface Props {
   historyCount: number;
 }
 
+/** How many caption lines the fixed-height box shows at once. */
+const VISIBLE_LINES = 3;
+const LINE = lineHeights.caption;
+
 /**
- * Current line of the conversation. While the assistant speaks, each word is
- * highlighted in sync with the mocked TTS timer. The pull-up handle reveals
- * the full conversation.
+ * Current line of the conversation in a fixed-height box. While the assistant
+ * speaks, each word is highlighted in sync with the mocked TTS timer and the
+ * box scrolls so the line being spoken stays in view (karaoke style). Longer
+ * text can also be scrolled by hand. The pull-up handle reveals the full
+ * conversation.
  */
 export function CaptionPanel({
   caption,
@@ -31,6 +37,30 @@ export function CaptionPanel({
   const { t } = useLanguage();
   const words = caption.split(' ').filter(Boolean);
   const isAssistant = speaker === 'assistant';
+
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  /** Top offset of each word inside the scroll content, from onLayout. */
+  const wordY = useRef<number[]>([]);
+  const lastScrollY = useRef(0);
+  const dragging = useRef(false);
+
+  // New line on the panel: forget old word positions and start at the top.
+  useEffect(() => {
+    wordY.current = [];
+    lastScrollY.current = 0;
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [caption]);
+
+  // Keep the spoken line on the second row, so the previous line stays visible above it.
+  useEffect(() => {
+    if (!speaking || highlightIndex < 0 || dragging.current) return;
+    const y = wordY.current[highlightIndex];
+    if (y === undefined) return;
+    const target = Math.max(0, y - LINE);
+    if (target === lastScrollY.current) return;
+    lastScrollY.current = target;
+    scrollRef.current?.scrollTo({ y: target, animated: true });
+  }, [highlightIndex, speaking]);
 
   return (
     <View style={styles.wrap}>
@@ -63,21 +93,40 @@ export function CaptionPanel({
           </Pressable>
         </View>
 
-        <Text style={styles.caption} accessibilityLabel={caption}>
+        <ScrollView
+          ref={scrollRef}
+          style={styles.captionBox}
+          contentContainerStyle={styles.captionContent}
+          showsVerticalScrollIndicator
+          nestedScrollEnabled
+          onScrollBeginDrag={() => {
+            dragging.current = true;
+          }}
+          onMomentumScrollEnd={() => {
+            dragging.current = false;
+          }}
+          onScrollEndDrag={() => {
+            dragging.current = false;
+          }}
+          accessible
+          accessibilityLabel={caption}
+        >
           {words.map((word, i) => {
             const active = speaking && i === highlightIndex;
             const done = speaking && i < highlightIndex;
             return (
               <Text
                 key={`${word}-${i}`}
+                onLayout={(e) => {
+                  wordY.current[i] = e.nativeEvent.layout.y;
+                }}
                 style={[styles.word, done && styles.wordDone, active && styles.wordActive]}
               >
                 {word}
-                {i < words.length - 1 ? ' ' : ''}
               </Text>
             );
           })}
-        </Text>
+        </ScrollView>
       </View>
     </View>
   );
@@ -159,25 +208,28 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.brown,
   },
-  caption: {
-    fontFamily: fonts.headingMedium,
-    fontSize: 20,
-    lineHeight: lineHeights.caption,
-    color: colors.brown,
-    textAlign: 'left',
+  /** Fixed height: the box never grows with the answer, it scrolls instead. */
+  captionBox: {
+    height: LINE * VISIBLE_LINES,
+  },
+  captionContent: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: 6,
   },
   word: {
     fontFamily: fonts.headingMedium,
     fontSize: 20,
-    lineHeight: lineHeights.caption,
+    lineHeight: LINE,
+    height: LINE,
     color: colors.brown,
   },
   wordDone: {
     color: colors.saffron,
   },
+  // Colour only: a bolder font would change the word's width and re-wrap the lines mid-sentence.
   wordActive: {
     color: colors.sunset,
-    fontFamily: fonts.heading,
   },
 });
 

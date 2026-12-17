@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -8,6 +11,7 @@ import {
   useWindowDimensions,
   type LayoutChangeEvent,
 } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BorderPattern } from '@/components/uzhavu/BorderPattern';
@@ -20,6 +24,7 @@ import { SplashOverlay } from '@/components/uzhavu/SplashOverlay';
 import { StateLabel } from '@/components/uzhavu/StateLabel';
 import { SceneLife } from '@/components/uzhavu/SceneLife';
 import { SunsetScene } from '@/components/uzhavu/SunsetScene';
+import { TypingCard } from '@/components/uzhavu/TypingCard';
 import { UzhavuLogo } from '@/components/uzhavu/UzhavuLogo';
 import { border, colors, fonts, radius, spacing } from '@/constants/uzhavu-theme';
 import { LanguageProvider, useLanguage } from '@/hooks/use-language';
@@ -43,6 +48,7 @@ function VoiceScreen() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [devOpen, setDevOpen] = useState(false);
   const [splashDone, setSplashDone] = useState(false);
+  const keyboardOpen = useKeyboardOpen();
 
   const {
     state,
@@ -83,76 +89,109 @@ function VoiceScreen() {
 
   return (
     <View style={styles.root}>
-      <View style={{ width }} pointerEvents="none">
-        <BorderPattern width={width} height={12} />
-      </View>
-
-      <View style={[styles.safe, { paddingTop: Math.max(insets.top, spacing.xs) }]}>
-        {/* Top bar: wordmark + language chip */}
-        <View style={styles.topBar}>
-          <Pressable
-            onLongPress={() => setDevOpen(true)}
-            delayLongPress={600}
-            accessibilityRole="image"
-            accessibilityLabel={t.logoLabel}
-            hitSlop={8}
-          >
-            <UzhavuLogo size={30} />
-          </Pressable>
-
-          <LanguageToggle lang={lang} onToggle={toggleLang} label={t.langToggleLabel} />
+      {/* Shrinks the screen to sit above the keyboard; the scene gives up the space. */}
+      <KeyboardAvoidingView
+        style={styles.root}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <View style={{ width }} pointerEvents="none">
+          <BorderPattern width={width} height={12} />
         </View>
 
-        {/* Stage: flat sunset scene + the uzhavar */}
-        <View style={styles.stage} onLayout={onStageLayout}>
-          {stage.width > 0 ? (
-            <>
-              <SunsetScene width={stage.width} height={stage.height} />
-              <SceneLife width={stage.width} height={stage.height} />
-              <View style={[styles.characterSlot, { bottom: LABEL_BAND - 6 }]}>
-                <FarmerCharacter
-                  state={state}
-                  amplitude={amplitude}
-                  width={stage.width}
-                  height={characterHeight}
-                />
+        <View style={[styles.safe, { paddingTop: Math.max(insets.top, spacing.xs) }]}>
+          {/* Top bar: wordmark + language chip */}
+          <View style={styles.topBar}>
+            <Pressable
+              onLongPress={() => setDevOpen(true)}
+              delayLongPress={600}
+              accessibilityRole="image"
+              accessibilityLabel={t.logoLabel}
+              hitSlop={8}
+            >
+              <UzhavuLogo size={30} />
+            </Pressable>
+
+            <LanguageToggle lang={lang} onToggle={toggleLang} label={t.langToggleLabel} />
+          </View>
+
+          {/* Stage: flat sunset scene + the uzhavar */}
+          <View style={styles.stage} onLayout={onStageLayout}>
+            {stage.width > 0 ? (
+              <>
+                <SunsetScene width={stage.width} height={stage.height} />
+                <SceneLife width={stage.width} height={stage.height} />
+                {keyboardOpen ? (
+                  // Typing state: too little height for the full farmer, so show a portrait card.
+                  <Animated.View
+                    key="typing"
+                    entering={FadeIn.duration(200)}
+                    exiting={FadeOut.duration(120)}
+                    style={styles.typingSlot}
+                  >
+                    <TypingCard amplitude={amplitude} />
+                  </Animated.View>
+                ) : (
+                  <Animated.View
+                    key="farmer"
+                    entering={FadeIn.duration(220)}
+                    exiting={FadeOut.duration(120)}
+                    style={[styles.characterSlot, { bottom: LABEL_BAND - 6 }]}
+                  >
+                    <FarmerCharacter
+                      state={state}
+                      amplitude={amplitude}
+                      width={stage.width}
+                      height={characterHeight}
+                    />
+                  </Animated.View>
+                )}
+              </>
+            ) : null}
+
+            {keyboardOpen ? null : (
+              <View style={styles.labelSlot} pointerEvents="none">
+                <StateLabel state={state} />
               </View>
-            </>
-          ) : null}
-
-          <View style={styles.labelSlot} pointerEvents="none">
-            <StateLabel state={state} />
+            )}
           </View>
-        </View>
 
-        {/* Caption + dock */}
-        <View style={styles.bottomBlock}>
-          <CaptionPanel
-            caption={currentCaption}
-            speaker={speaker}
-            highlightIndex={highlightIndex}
-            speaking={state === 'speaking'}
-            onOpenHistory={() => setHistoryOpen(true)}
-            historyCount={messages.length}
-          />
-
-          <View style={styles.dockSlot}>
-            <MicDock
-              state={state}
-              onMicPress={onMicPress}
-              onSendText={sendText}
-              onReplay={replayLastAnswer}
-              replayEnabled={hasAssistantLine}
+          {/* Caption + dock */}
+          <View style={styles.bottomBlock}>
+            <CaptionPanel
+              caption={currentCaption}
+              speaker={speaker}
+              highlightIndex={highlightIndex}
+              speaking={state === 'speaking'}
+              onOpenHistory={() => setHistoryOpen(true)}
+              historyCount={messages.length}
             />
+
+            <View style={styles.dockSlot}>
+              <MicDock
+                state={state}
+                onMicPress={onMicPress}
+                onSendText={sendText}
+                onReplay={replayLastAnswer}
+                replayEnabled={hasAssistantLine}
+              />
+            </View>
           </View>
         </View>
-      </View>
 
-      <View style={{ width }} pointerEvents="none">
-        <BorderPattern width={width} height={12} />
-      </View>
+        <View style={{ width }} pointerEvents="none">
+          <BorderPattern width={width} height={12} />
+        </View>
 
-      <View style={{ height: Math.max(insets.bottom, 0), backgroundColor: colors.cream }} />
+        {/* The keyboard covers the home indicator, so drop the bottom inset while it is up. */}
+        {keyboardOpen ? null : (
+          <View
+            style={{
+              height: Math.max(insets.bottom, 0),
+              backgroundColor: colors.cream,
+            }}
+          />
+        )}
+      </KeyboardAvoidingView>
 
       <ConversationHistory
         visible={historyOpen}
@@ -173,6 +212,23 @@ function VoiceScreen() {
       {splashDone ? null : <SplashOverlay onDone={() => setSplashDone(true)} />}
     </View>
   );
+}
+
+/** True while the on-screen keyboard is showing. */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    // iOS fires the "will" events, which keeps the layout change in step with the keyboard animation.
+    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const show = Keyboard.addListener(showEvt, () => setOpen(true));
+    const hide = Keyboard.addListener(hideEvt, () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return open;
 }
 
 /** Two-segment pill: the active language is filled in sunset orange. */
@@ -258,7 +314,8 @@ const styles = StyleSheet.create({
   },
   stage: {
     flex: 1,
-    minHeight: 180,
+    // Low enough that the screen still fits above the keyboard on small phones.
+    minHeight: 100,
     overflow: 'hidden',
   },
   characterSlot: {
@@ -266,6 +323,11 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: 'center',
+  },
+  typingSlot: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   labelSlot: {
     position: 'absolute',

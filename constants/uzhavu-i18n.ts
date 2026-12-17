@@ -31,6 +31,8 @@ export interface UiStrings {
   closeTyping: string;
   backToVoice: string;
   typeButton: string;
+  /** Shown in place of the state label while the keyboard is open. */
+  typingState: string;
   micStop: string;
   micInterrupt: string;
   micStart: string;
@@ -66,6 +68,7 @@ export const STRINGS: Record<Lang, UiStrings> = {
     closeTyping: 'எழுத்து பயன்முறையை மூடு',
     backToVoice: 'குரல் பயன்முறைக்குத் திரும்பு',
     typeButton: 'தட்டச்சு செய்து கேள்',
+    typingState: 'எழுதுங்கள், படிக்கிறேன்',
     micStop: 'கேட்பதை நிறுத்து',
     micInterrupt: 'பேச்சை நிறுத்திவிட்டு மீண்டும் கேள்',
     micStart: 'பேசத் தொடங்கு',
@@ -99,6 +102,7 @@ export const STRINGS: Record<Lang, UiStrings> = {
     closeTyping: 'Close typing mode',
     backToVoice: 'Back to voice mode',
     typeButton: 'Type a question',
+    typingState: "Type away, I'm reading",
     micStop: 'Stop listening',
     micInterrupt: 'Stop the answer and listen again',
     micStart: 'Start speaking',

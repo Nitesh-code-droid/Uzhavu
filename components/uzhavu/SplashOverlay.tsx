@@ -46,6 +46,11 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
         if (finished) runOnJS(onDone)();
       }),
     );
+
+    // Safety net: the overlay must always unmount, even if the animation
+    // callback is dropped by a web runtime.
+    const fallback = setTimeout(onDone, 2100);
+    return () => clearTimeout(fallback);
   }, [disc, fade, letters, onDone, rays]);
 
   const rootStyle = useAnimatedStyle(() => ({ opacity: fade.value }));

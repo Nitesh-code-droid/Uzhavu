@@ -33,7 +33,7 @@ export function MicDock({ state, onMicPress, onSendText, onReplay, replayEnabled
   const { t } = useLanguage();
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState('');
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const listening = state === 'listening';
   const busy = state === 'speaking' || state === 'thinking';

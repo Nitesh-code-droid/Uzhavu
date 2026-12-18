@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,7 +47,15 @@ def main() -> None:
     pip_cmd = [sys.executable, "-m", "pip", "install", "--no-build-isolation", "--no-deps", "-e"]
     try:
         run([*pip_cmd, str(VENDOR_DIR / "Trainer")])
-        run([*pip_cmd, str(VENDOR_DIR / "TTS")])
+        try:
+            run([*pip_cmd, str(VENDOR_DIR / "TTS")])
+        except subprocess.CalledProcessError:
+            # TTS's setup.py compiles a Cython extension (monotonic_align) that is only used for
+            # training; inference falls back to NumPy without it. With no C compiler (e.g. Windows
+            # without MSVC), put the source tree on sys.path instead of building it.
+            pth = Path(sysconfig.get_paths()["purelib"]) / "vendor-tts.pth"
+            pth.write_text(str(tts_dir.resolve()) + "\n", encoding="utf-8")
+            print(f"[fallback] TTS build failed; added {tts_dir} to sys.path via {pth}")
     except subprocess.CalledProcessError:
         print(
             "\nIf using `uv`, install editable packages with:\n"

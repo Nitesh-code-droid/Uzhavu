@@ -9,4 +9,7 @@ description = "Tamil Speech-to-Text (Whisper) and Text-to-Speech (AI4Bharat Indi
 requires-python = ">=3.10,<3.11"
 
 [tool.setuptools.packages.find]
-include = ["tamil_speech*"]
+include = ["tamil_speech*", "crop_engine*"]
+
+[tool.setuptools.package-data]
+crop_engine = ["assets/*"]

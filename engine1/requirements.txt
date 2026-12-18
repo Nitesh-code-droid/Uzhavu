@@ -27,4 +27,7 @@ fastapi
 uvicorn
 python-multipart
 requests
+# crop recommendation engine
+onnxruntime>=1.17
+pillow
 setuptools<81

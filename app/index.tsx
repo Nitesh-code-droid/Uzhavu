@@ -1,3 +1,5 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -26,21 +28,15 @@ import { SceneLife } from '@/components/uzhavu/SceneLife';
 import { SunsetScene } from '@/components/uzhavu/SunsetScene';
 import { TypingCard } from '@/components/uzhavu/TypingCard';
 import { UzhavuLogo } from '@/components/uzhavu/UzhavuLogo';
+import { CROP_STRINGS } from '@/constants/crop-i18n';
 import { border, colors, fonts, radius, spacing } from '@/constants/uzhavu-theme';
-import { LanguageProvider, useLanguage } from '@/hooks/use-language';
+import { useLanguage } from '@/hooks/use-language';
 import { useVoiceAgent, type AgentState } from '@/hooks/use-voice-agent';
 
 const LABEL_BAND = 46;
 
-export default function VoiceRoute() {
-  return (
-    <LanguageProvider>
-      <VoiceScreen />
-    </LanguageProvider>
-  );
-}
-
-function VoiceScreen() {
+/* The language provider lives in app/_layout.tsx so the crop page shares the choice. */
+export default function VoiceScreen() {
   const { lang, t, toggleLang } = useLanguage();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -111,7 +107,19 @@ function VoiceScreen() {
               <UzhavuLogo size={30} />
             </Pressable>
 
-            <LanguageToggle lang={lang} onToggle={toggleLang} label={t.langToggleLabel} />
+            <View style={styles.topActions}>
+              <Pressable
+                onPress={() => router.push('/crop')}
+                accessibilityRole="button"
+                accessibilityLabel={CROP_STRINGS[lang].openCrop}
+                hitSlop={8}
+                style={({ pressed }) => [styles.cropChip, pressed && styles.langChipPressed]}
+              >
+                <Ionicons name="leaf" size={15} color={colors.white} />
+                <Text style={styles.cropChipText}>{CROP_STRINGS[lang].title}</Text>
+              </Pressable>
+              <LanguageToggle lang={lang} onToggle={toggleLang} label={t.langToggleLabel} />
+            </View>
           </View>
 
           {/* Stage: flat sunset scene + the uzhavar */}
@@ -274,6 +282,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  topActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  cropChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    minHeight: 30,
+    borderRadius: radius.pill,
+    borderWidth: border.width,
+    borderColor: colors.brown,
+    backgroundColor: colors.palm,
+  },
+  cropChipText: {
+    fontFamily: fonts.headingMedium,
+    fontSize: 13,
+    color: colors.white,
   },
   langChip: {
     flexDirection: 'row',

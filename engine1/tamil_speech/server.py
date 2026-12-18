@@ -13,6 +13,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from crop_engine import CropEngine, build_router
+
 from .pipeline import TamilSpeechPipeline
 
 pipeline_instance = TamilSpeechPipeline(
@@ -21,10 +23,14 @@ pipeline_instance = TamilSpeechPipeline(
 )
 
 
+crop_engine_instance = CropEngine()
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     if os.environ.get("TAMIL_PRELOAD_MODELS", "1") == "1":
         pipeline_instance.warmup()
+        crop_engine_instance.load()
     yield
 
 
@@ -41,6 +47,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Crop recommendation (GPS + date + soil photo); speaks its answer with the same Tamil voice.
+app.include_router(build_router(
+    crop_engine_instance,
+    tts_fn=lambda text: pipeline_instance.tts.synthesize_wav_bytes(text),
+    tts_sample_rate=lambda: pipeline_instance.tts.sample_rate,
+))
 
 
 class TTSRequest(BaseModel):
@@ -95,6 +108,8 @@ def root():
             "POST /api/chat",
             "POST /api/stt",
             "POST /api/tts",
+            "POST /api/recommend",
+            "GET /api/recommend/health",
         ],
     }
 

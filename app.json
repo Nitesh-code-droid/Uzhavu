@@ -38,7 +38,20 @@
         }
       ],
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Uzhavu uses your field's location to find your district and its live weather for crop advice."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Uzhavu uses the camera to photograph your field's soil for crop advice.",
+          "photosPermission": "Uzhavu reads a soil photo you choose for crop advice."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

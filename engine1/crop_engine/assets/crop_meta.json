@@ -1,0 +1,142 @@
+{
+  "features": [
+    "N",
+    "P",
+    "K",
+    "temperature",
+    "humidity",
+    "ph",
+    "rainfall"
+  ],
+  "classes": [
+    "apple",
+    "banana",
+    "blackgram",
+    "chickpea",
+    "coconut",
+    "coffee",
+    "cotton",
+    "grapes",
+    "jute",
+    "kidneybeans",
+    "lentil",
+    "maize",
+    "mango",
+    "mothbeans",
+    "mungbean",
+    "muskmelon",
+    "orange",
+    "papaya",
+    "pigeonpeas",
+    "pomegranate",
+    "rice",
+    "watermelon"
+  ],
+  "sklearn_version": "1.9.1",
+  "default_soil_test": {
+    "N": 37.0,
+    "P": 51.0,
+    "K": 32.0,
+    "ph": 6.42504527
+  },
+  "soil_suited": {
+    "alluvial": [
+      "rice",
+      "maize",
+      "banana",
+      "blackgram",
+      "mungbean",
+      "coconut",
+      "jute"
+    ],
+    "black": [
+      "cotton",
+      "pigeonpeas",
+      "chickpea",
+      "maize",
+      "blackgram"
+    ],
+    "red": [
+      "pigeonpeas",
+      "mungbean",
+      "blackgram",
+      "mango",
+      "maize",
+      "pomegranate"
+    ],
+    "laterite": [
+      "coconut",
+      "mango",
+      "coffee"
+    ],
+    "clay": [
+      "rice",
+      "blackgram"
+    ]
+  },
+  "needs_irrigation": [
+    "rice",
+    "banana",
+    "jute",
+    "papaya",
+    "coconut"
+  ],
+  "not_for_region": [
+    "apple",
+    "coffee",
+    "jute",
+    "kidneybeans",
+    "lentil",
+    "mothbeans"
+  ],
+  "soil_boost": 1.5,
+  "rainfed_penalty": 0.3,
+  "tamil_names": {
+    "rice": "நெல்",
+    "maize": "மக்காச்சோளம்",
+    "chickpea": "கொண்டைக்கடலை",
+    "kidneybeans": "ராஜ்மா",
+    "pigeonpeas": "துவரை",
+    "mothbeans": "மோத் பீன்ஸ்",
+    "mungbean": "பாசிப்பயறு",
+    "blackgram": "உளுந்து",
+    "lentil": "மசூர் பருப்பு",
+    "pomegranate": "மாதுளை",
+    "banana": "வாழை",
+    "mango": "மா",
+    "grapes": "திராட்சை",
+    "watermelon": "தர்பூசணி",
+    "muskmelon": "முலாம்பழம்",
+    "apple": "ஆப்பிள்",
+    "orange": "ஆரஞ்சு",
+    "papaya": "பப்பாளி",
+    "coconut": "தென்னை",
+    "cotton": "பருத்தி",
+    "jute": "சணல்",
+    "coffee": "காபி"
+  },
+  "onnx_classes": [
+    "apple",
+    "banana",
+    "blackgram",
+    "chickpea",
+    "coconut",
+    "coffee",
+    "cotton",
+    "grapes",
+    "jute",
+    "kidneybeans",
+    "lentil",
+    "maize",
+    "mango",
+    "mothbeans",
+    "mungbean",
+    "muskmelon",
+    "orange",
+    "papaya",
+    "pigeonpeas",
+    "pomegranate",
+    "rice",
+    "watermelon"
+  ]
+}

@@ -27,7 +27,13 @@ def _load_dotenv(dotenv_path: Path) -> None:
 _load_dotenv(BASE_DIR / ".env")
 
 MODELS_DIR = Path(os.environ.get("TAMIL_MODELS_DIR", str(BASE_DIR / "models")))
-WHISPER_MODEL_ID = os.environ.get("TAMIL_STT_MODEL", "vasista22/whisper-tamil-large-v2")
+WHISPER_HUB_ID = "vasista22/whisper-tamil-large-v2"
+# The hub repo only ships `pytorch_model.bin`, which transformers refuses to torch.load on torch < 2.6
+# (and TTS pins torch < 2.6). scripts/download_models.py converts it to fp16 safetensors here.
+WHISPER_LOCAL_DIR = MODELS_DIR / "whisper-tamil-large-v2"
+WHISPER_MODEL_ID = os.environ.get("TAMIL_STT_MODEL") or (
+    str(WHISPER_LOCAL_DIR) if (WHISPER_LOCAL_DIR / "model.safetensors").exists() else WHISPER_HUB_ID
+)
 COHERE_API_URL = os.environ.get("COHERE_API_URL", "https://api.cohere.com/v2/chat")
 COHERE_DEFAULT_MODEL = "command-a-plus-05-2026"
 

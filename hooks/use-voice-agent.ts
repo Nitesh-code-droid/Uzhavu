@@ -85,7 +85,7 @@ function decodeBase64ToBytes(base64: string): Uint8Array {
   return bytes;
 }
 
-async function base64WavToPlayableUri(base64: string): Promise<{ uri: string; cleanup?: () => void }> {
+export async function base64WavToPlayableUri(base64: string): Promise<{ uri: string; cleanup?: () => void }> {
   const bytes = decodeBase64ToBytes(base64);
   if (Platform.OS === 'web') {
     const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'audio/wav' });

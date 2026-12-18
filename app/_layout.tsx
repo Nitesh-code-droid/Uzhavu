@@ -19,6 +19,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { colors } from '@/constants/uzhavu-theme';
+import { LanguageProvider } from '@/hooks/use-language';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -42,6 +43,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
+      <LanguageProvider>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
@@ -51,7 +53,9 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="index" />
+        <Stack.Screen name="crop" options={{ animation: 'slide_from_right' }} />
       </Stack>
+      </LanguageProvider>
     </SafeAreaProvider>
   );
 }

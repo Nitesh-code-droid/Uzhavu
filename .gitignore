@@ -46,3 +46,11 @@ app-example
 .mgx/
 project-config.json
 template_config.json
+
+# Python (local ML testing)
+server/.venv/
+server/data/
+__pycache__/
+ml/.venv/
+ml/data/
+ml/runs/

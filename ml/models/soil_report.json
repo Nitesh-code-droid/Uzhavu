@@ -1,0 +1,104 @@
+{
+  "classes": [
+    "alluvial",
+    "black",
+    "clay",
+    "laterite",
+    "red"
+  ],
+  "photos_per_class": {
+    "alluvial": 82,
+    "black": 187,
+    "clay": 90,
+    "laterite": 21,
+    "red": 144
+  },
+  "split_sizes": {
+    "train": 380,
+    "val": 70,
+    "test": 74
+  },
+  "best_val_accuracy": 0.8857,
+  "test_report": {
+    "alluvial": {
+      "precision": 0.8333333333333334,
+      "recall": 0.45454545454545453,
+      "f1-score": 0.5882352941176471,
+      "support": 11.0
+    },
+    "black": {
+      "precision": 0.8846153846153846,
+      "recall": 0.92,
+      "f1-score": 0.9019607843137255,
+      "support": 25.0
+    },
+    "clay": {
+      "precision": 0.8,
+      "recall": 0.8571428571428571,
+      "f1-score": 0.8275862068965517,
+      "support": 14.0
+    },
+    "laterite": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 0.0
+    },
+    "red": {
+      "precision": 0.9473684210526315,
+      "recall": 0.75,
+      "f1-score": 0.8372093023255814,
+      "support": 24.0
+    },
+    "accuracy": 0.7837837837837838,
+    "macro avg": {
+      "precision": 0.6930634278002699,
+      "recall": 0.5963376623376624,
+      "f1-score": 0.6309983175307011,
+      "support": 74.0
+    },
+    "weighted avg": {
+      "precision": 0.8813363971258708,
+      "recall": 0.7837837837837838,
+      "f1-score": 0.8202545675067964,
+      "support": 74.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      5,
+      2,
+      1,
+      3,
+      0
+    ],
+    [
+      0,
+      23,
+      1,
+      0,
+      1
+    ],
+    [
+      1,
+      1,
+      12,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      5,
+      18
+    ]
+  ]
+}

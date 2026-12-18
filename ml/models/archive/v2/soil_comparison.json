@@ -1,0 +1,36 @@
+{
+  "previous_dir": "models/archive/v1",
+  "test_photos": 74,
+  "scores": {
+    "previous": {
+      "accuracy": 0.8378,
+      "answered_share": 0.7568,
+      "accuracy_when_answered": 0.8929,
+      "alluvial recall": 0.5455,
+      "black recall": 0.88,
+      "clay recall": 0.8571,
+      "laterite recall": NaN,
+      "red recall": 0.9167
+    },
+    "this version": {
+      "accuracy": 0.7838,
+      "answered_share": 0.6757,
+      "accuracy_when_answered": 0.92,
+      "alluvial recall": 0.4545,
+      "black recall": 0.92,
+      "clay recall": 0.8571,
+      "laterite recall": NaN,
+      "red recall": 0.75
+    },
+    "change": {
+      "accuracy": -0.0541,
+      "answered_share": -0.0811,
+      "accuracy_when_answered": 0.0271,
+      "alluvial recall": -0.0909,
+      "black recall": 0.04,
+      "clay recall": 0.0,
+      "laterite recall": NaN,
+      "red recall": -0.1667
+    }
+  }
+}

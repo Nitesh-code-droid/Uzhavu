@@ -1,0 +1,8 @@
+# Standalone crop engine (crop_engine.server). The voice server's requirements.txt already covers these.
+fastapi
+uvicorn
+python-multipart
+requests
+numpy
+pillow
+onnxruntime>=1.17

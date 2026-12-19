@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -9,6 +10,7 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { BorderPattern } from '@/components/uzhavu/BorderPattern';
 import { CaptionPanel } from '@/components/uzhavu/CaptionPanel';
@@ -21,6 +23,10 @@ import { StateLabel } from '@/components/uzhavu/StateLabel';
 import { SceneLife } from '@/components/uzhavu/SceneLife';
 import { SunsetScene } from '@/components/uzhavu/SunsetScene';
 import { UzhavuLogo } from '@/components/uzhavu/UzhavuLogo';
+import { AUCTION_STRINGS } from '@/constants/auction-i18n';
+import { MARKET_STRINGS } from '@/constants/market-i18n';
+import { PLANT_DIAGNOSIS_STRINGS } from '@/constants/plant-diagnosis-i18n';
+import { WEATHER_STRINGS } from '@/constants/weather-i18n';
 import { border, colors, fonts, radius, spacing } from '@/constants/uzhavu-theme';
 import { LanguageProvider, useLanguage } from '@/hooks/use-language';
 import { useVoiceAgent, type AgentState } from '@/hooks/use-voice-agent';
@@ -36,6 +42,7 @@ export default function VoiceRoute() {
 }
 
 function VoiceScreen() {
+  const router = useRouter();
   const { lang, t, toggleLang } = useLanguage();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -88,7 +95,7 @@ function VoiceScreen() {
       </View>
 
       <View style={[styles.safe, { paddingTop: Math.max(insets.top, spacing.xs) }]}>
-        {/* Top bar: wordmark + language chip */}
+        {/* Top bar: wordmark + weather & leaf scan links + language chip */}
         <View style={styles.topBar}>
           <Pressable
             onLongPress={() => setDevOpen(true)}
@@ -100,7 +107,129 @@ function VoiceScreen() {
             <UzhavuLogo size={30} />
           </Pressable>
 
-          <LanguageToggle lang={lang} onToggle={toggleLang} label={t.langToggleLabel} />
+          <View style={styles.topActions}>
+            <Pressable
+              onPress={() => router.push('/weather-preview')}
+              accessibilityRole="button"
+              accessibilityLabel={WEATHER_STRINGS[lang].weatherTitle}
+              hitSlop={6}
+              style={({ pressed }) => [
+                styles.shortcutBtn,
+                width < 660 && styles.shortcutBtnIconOnly,
+                pressed && styles.langChipPressed,
+              ]}
+            >
+              <Svg width={15} height={15} viewBox="0 0 24 24">
+                <Circle
+                  cx={9.5}
+                  cy={9.5}
+                  r={4.2}
+                  fill={colors.turmeric}
+                  stroke={colors.brown}
+                  strokeWidth={1.8}
+                />
+                <Path
+                  d="M7 18.5 H17.2 A3.3 3.3 0 0 0 17.7 12 A4.3 4.3 0 0 0 9.4 10.9 A3.4 3.4 0 0 0 7 18.5 Z"
+                  fill={colors.waterLight}
+                  stroke={colors.brown}
+                  strokeWidth={1.8}
+                  strokeLinejoin="round"
+                />
+              </Svg>
+              {width >= 660 ? (
+                <Text style={styles.leafShortcutText}>
+                  {WEATHER_STRINGS[lang].navWeatherTab}
+                </Text>
+              ) : null}
+            </Pressable>
+
+            <Pressable
+              onPress={() => router.push('/plant-diagnosis')}
+              accessibilityRole="button"
+              accessibilityLabel={PLANT_DIAGNOSIS_STRINGS[lang].homeShortcutA11y}
+              hitSlop={6}
+              style={({ pressed }) => [
+                styles.shortcutBtn,
+                width < 660 && styles.shortcutBtnIconOnly,
+                pressed && styles.langChipPressed,
+              ]}
+            >
+              <Svg width={14} height={14} viewBox="0 0 24 24">
+                <Path
+                  d="M5 19 C4 10, 11 4, 20 4 C20 13, 14 20, 5 19 Z"
+                  fill={colors.fieldGreen}
+                  stroke={colors.brown}
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                />
+                <Path d="M5 19 L15 9" stroke={colors.brown} strokeWidth={2} strokeLinecap="round" />
+              </Svg>
+              {width >= 660 ? (
+                <Text style={styles.leafShortcutText}>
+                  {PLANT_DIAGNOSIS_STRINGS[lang].homeShortcut}
+                </Text>
+              ) : null}
+            </Pressable>
+
+            <Pressable
+              onPress={() => router.push('/mandi')}
+              accessibilityRole="button"
+              accessibilityLabel={MARKET_STRINGS[lang].pageTitle}
+              hitSlop={6}
+              style={({ pressed }) => [
+                styles.shortcutBtn,
+                width < 660 && styles.shortcutBtnIconOnly,
+                pressed && styles.langChipPressed,
+              ]}
+            >
+              <Svg width={14} height={14} viewBox="0 0 24 24">
+                <Rect x={4} y={12} width={4} height={8} rx={1} fill={colors.turmeric} stroke={colors.brown} strokeWidth={1.6} />
+                <Rect x={10} y={7} width={4} height={13} rx={1} fill={colors.sunset} stroke={colors.brown} strokeWidth={1.6} />
+                <Rect x={16} y={4} width={4} height={16} rx={1} fill={colors.palm} stroke={colors.brown} strokeWidth={1.6} />
+              </Svg>
+              {width >= 660 ? (
+                <Text style={styles.leafShortcutText}>
+                  {MARKET_STRINGS[lang].navMandi}
+                </Text>
+              ) : null}
+            </Pressable>
+
+            <Pressable
+              onPress={() => router.push('/direct-auction')}
+              accessibilityRole="button"
+              accessibilityLabel={AUCTION_STRINGS[lang].pageTitle}
+              hitSlop={6}
+              style={({ pressed }) => [
+                styles.shortcutBtn,
+                width < 660 && styles.shortcutBtnIconOnly,
+                pressed && styles.langChipPressed,
+              ]}
+            >
+              <Svg width={14} height={14} viewBox="0 0 24 24">
+                <Path
+                  d="M5 10 H19 L17.5 19 H6.5 Z"
+                  fill={colors.sunset}
+                  stroke={colors.brown}
+                  strokeWidth={1.8}
+                  strokeLinejoin="round"
+                />
+                <Path
+                  d="M8.5 10 V7.5 A3.5 3.5 0 0 1 15.5 7.5 V10"
+                  fill="none"
+                  stroke={colors.brown}
+                  strokeWidth={1.8}
+                  strokeLinecap="round"
+                />
+              </Svg>
+              {width >= 660 ? (
+                <Text style={styles.leafShortcutText}>
+                  {AUCTION_STRINGS[lang].navDirect}
+                </Text>
+              ) : null}
+            </Pressable>
+
+            <LanguageToggle lang={lang} onToggle={toggleLang} label={t.langToggleLabel} />
+          </View>
         </View>
 
         {/* Stage: flat sunset scene + the uzhavar */}
@@ -218,6 +347,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  topActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  shortcutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    borderWidth: border.width,
+    borderColor: colors.brown,
+    backgroundColor: colors.white,
+    minHeight: 30,
+  },
+  shortcutBtnIconOnly: {
+    width: 32,
+    height: 30,
+    paddingHorizontal: 0,
+  },
+  leafShortcutText: {
+    fontFamily: fonts.headingMedium,
+    fontSize: 12,
+    color: colors.brown,
   },
   langChip: {
     flexDirection: 'row',

@@ -16,7 +16,10 @@
     "lint": "expo lint",
     "export-web": "npx expo export --platform web",
     "export-android": "npx expo export --platform android",
-    "export-ios": "npx expo export --platform ios"
+    "export-ios": "npx expo export --platform ios",
+    "weather-proxy": "node server/weather-proxy.mjs",
+    "test:weather": "npx tsc scripts/test-weather.ts --outDir .tmp-weather-test --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck --resolveJsonModule && node .tmp-weather-test/scripts/test-weather.js && rm -rf .tmp-weather-test",
+    "test:marketplace": "npx tsc scripts/test-marketplace.ts --outDir .tmp-market-test --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck --resolveJsonModule && node .tmp-market-test/scripts/test-marketplace.js; status=$?; rm -rf .tmp-market-test; exit $status"
   },
   "dependencies": {
     "@expo-google-fonts/anek-tamil": "^0.4.1",
@@ -25,6 +28,7 @@
     "@expo/ngrok": "^4.1.3",
     "@expo/vector-icons": "^15.0.3",
     "@metagptx/vite-plugin-source-locator": "latest",
+    "@react-native-async-storage/async-storage": "2.2.0",
     "@react-navigation/bottom-tabs": "^7.12.0",
     "@react-navigation/elements": "^2.9.5",
     "@react-navigation/native": "^7.1.28",
@@ -33,8 +37,12 @@
     "expo-font": "~14.0.11",
     "expo-haptics": "~15.0.8",
     "expo-image": "~3.0.11",
+    "expo-image-picker": "~17.0.11",
     "expo-linking": "~8.0.11",
+    "expo-location": "~19.0.8",
+    "expo-print": "~15.0.8",
     "expo-router": "~6.0.23",
+    "expo-sharing": "~14.0.8",
     "expo-splash-screen": "~31.0.13",
     "expo-status-bar": "~3.0.9",
     "expo-symbols": "~1.0.8",

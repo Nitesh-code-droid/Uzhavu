@@ -31,6 +31,7 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
 
 # typescript
@@ -46,3 +47,7 @@ app-example
 .mgx/
 project-config.json
 template_config.json
+
+# Python bytecode
+__pycache__/
+*.pyc

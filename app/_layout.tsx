@@ -51,6 +51,10 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="index" />
+        <Stack.Screen name="weather-preview" />
+        <Stack.Screen name="plant-diagnosis" />
+        <Stack.Screen name="mandi" />
+        <Stack.Screen name="direct-auction" />
       </Stack>
     </SafeAreaProvider>
   );

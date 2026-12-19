@@ -32,16 +32,19 @@ export interface Message {
   text: string;
 }
 
-/** Stored form: greeting keeps both languages; engine replies store plain text. */
+/** Stored form: greeting keeps both languages; engine replies store plain text + turn language. */
 interface StoredMessage {
   id: string;
   role: Speaker;
   content: Bilingual | string;
+  lang?: Lang;
+  isError?: boolean;
 }
 
 interface CachedAudio {
   audioBase64: string;
   ttsText: string;
+  lang: Lang;
 }
 
 const localize = (content: Bilingual | string, lang: Lang) =>
@@ -130,6 +133,7 @@ export function useVoiceAgent(lang: Lang = 'ta'): VoiceAgent {
   const stateRef = useRef<AgentState>(state);
   const langRef = useRef(lang);
   const messagesRef = useRef(messages);
+  const storedRef = useRef(stored);
 
   useEffect(() => {
     stateRef.current = state;
@@ -142,6 +146,10 @@ export function useVoiceAgent(lang: Lang = 'ta'): VoiceAgent {
   useEffect(() => {
     messagesRef.current = messages;
   }, [messages]);
+
+  useEffect(() => {
+    storedRef.current = stored;
+  }, [stored]);
 
   const recorder = useAudioRecorder({
     ...RecordingPresets.HIGH_QUALITY,
@@ -452,20 +460,21 @@ export function useVoiceAgent(lang: Lang = 'ta'): VoiceAgent {
   }, [goIdle]);
 
   const buildHistory = useCallback((): HistoryTurn[] => {
-    return messagesRef.current
+    return storedRef.current
       .slice(1)
-      .filter((m) => m.text.trim().length > 0)
-      .slice(-8)
-      .map((m) => ({ role: m.role, text: m.text }));
+      .filter((m) => !m.isError)
+      .map((m) => ({ role: m.role, text: localize(m.content, langRef.current).trim() }))
+      .filter((m) => m.text.length > 0)
+      .slice(-8);
   }, []);
 
   const appendErrorNotice = useCallback((err: unknown) => {
     const detail = err instanceof Error ? err.message : String(err);
     const msg: Bilingual = {
       ta: `மன்னிக்கவும், இணைப்பில் சிக்கல் உள்ளது (${detail}). எஞ்சின் சர்வர் ஓடுகிறதா எனப் பார்க்கவும்.`,
-      en: `Sorry, connection error (${detail}). Please verify the engine1 server is running.`,
+      en: `Sorry, connection error (${detail}). Please verify the engine server is running.`,
     };
-    setStored((prev) => [...prev, { id: nextId(), role: 'assistant', content: msg }]);
+    setStored((prev) => [...prev, { id: nextId(), role: 'assistant', content: msg, isError: true }]);
   }, []);
 
   const beginListening = useCallback(async () => {
@@ -486,7 +495,7 @@ export function useVoiceAgent(lang: Lang = 'ta'): VoiceAgent {
             ta: 'மைக்ரோஃபோன் அனுமதி தேவை. தயவுசெய்து அனுமதி கொடுங்கள் அல்லது தட்டச்சு செய்து கேளுங்கள்.',
             en: 'Microphone permission is required. Please allow mic access or type your question.',
           };
-          setStored((prev) => [...prev, { id: nextId(), role: 'assistant', content: denied }]);
+          setStored((prev) => [...prev, { id: nextId(), role: 'assistant', content: denied, isError: true }]);
         }
         setState('idle');
         amplitude.set(withTiming(0, { duration: 200 }));
@@ -556,10 +565,11 @@ export function useVoiceAgent(lang: Lang = 'ta'): VoiceAgent {
         return;
       }
 
-      // Sequential engine call: Whisper STT -> Cohere Farmer LLM -> Indic-TTS (male)
+      const turnLang = langRef.current;
+      // Sequential engine call: engine1 (Tamil) or engine2 (English)
       const turn = await sendVoiceTurn({
         recordingUri,
-        lang: langRef.current,
+        lang: turnLang,
         history,
         signal: controller.signal,
       });
@@ -568,17 +578,18 @@ export function useVoiceAgent(lang: Lang = 'ta'): VoiceAgent {
 
       const userLine =
         turn.input_text.trim() ||
-        (langRef.current === 'en' ? '(Voice question)' : '(குரல் கேள்வி)');
+        (turnLang === 'en' ? '(Voice question)' : '(குரல் கேள்வி)');
       const assistantId = nextId();
       audioCacheRef.current.set(assistantId, {
         audioBase64: turn.audio_base64,
         ttsText: turn.tts_text || turn.response_text,
+        lang: turnLang,
       });
 
       setStored((prev) => [
         ...prev,
-        { id: nextId(), role: 'user', content: userLine },
-        { id: assistantId, role: 'assistant', content: turn.response_text },
+        { id: nextId(), role: 'user', content: userLine, lang: turnLang },
+        { id: assistantId, role: 'assistant', content: turn.response_text, lang: turnLang },
       ]);
 
       await playAudioResponse(turn.response_text, turn.audio_base64);
@@ -632,8 +643,9 @@ export function useVoiceAgent(lang: Lang = 'ta'): VoiceAgent {
       stopActiveAudio();
       cleanupPlaybackSource();
 
+      const turnLang = langRef.current;
       const history = buildHistory();
-      setStored((prev) => [...prev, { id: nextId(), role: 'user', content: trimmed }]);
+      setStored((prev) => [...prev, { id: nextId(), role: 'user', content: trimmed, lang: turnLang }]);
       amplitude.set(withTiming(0, { duration: 200 }));
       setHighlightIndex(-1);
       setState('thinking');
@@ -643,10 +655,10 @@ export function useVoiceAgent(lang: Lang = 'ta'): VoiceAgent {
 
       void (async () => {
         try {
-          // Sequential engine call: Cohere Farmer LLM -> Indic-TTS (male)
+          // Sequential engine call: engine1 (Tamil) or engine2 (English)
           const turn = await sendTextTurn({
             text: trimmed,
-            lang: langRef.current,
+            lang: turnLang,
             history,
             signal: controller.signal,
           });
@@ -656,10 +668,11 @@ export function useVoiceAgent(lang: Lang = 'ta'): VoiceAgent {
           audioCacheRef.current.set(assistantId, {
             audioBase64: turn.audio_base64,
             ttsText: turn.tts_text || turn.response_text,
+            lang: turnLang,
           });
           setStored((prev) => [
             ...prev,
-            { id: assistantId, role: 'assistant', content: turn.response_text },
+            { id: assistantId, role: 'assistant', content: turn.response_text, lang: turnLang },
           ]);
           await playAudioResponse(turn.response_text, turn.audio_base64);
         } catch (err) {
@@ -698,24 +711,29 @@ export function useVoiceAgent(lang: Lang = 'ta'): VoiceAgent {
     clearTimers();
     stopHighlightLoop();
 
+    const activeLang = langRef.current;
+    const isGreeting = lastAnswer.id === storedRef.current[0]?.id;
+    const storedEntry = storedRef.current.find((m) => m.id === lastAnswer.id);
     const cached = audioCacheRef.current.get(lastAnswer.id);
-    if (cached?.audioBase64) {
+    if (cached?.audioBase64 && (!isGreeting || cached.lang === activeLang)) {
       void playAudioResponse(lastAnswer.text, cached.audioBase64);
       return;
     }
 
-    const ttsInput = lastAnswer.id === stored[0]?.id ? GREETING.ta : lastAnswer.text;
+    const ttsInput = isGreeting ? GREETING[activeLang] : lastAnswer.text;
+    const ttsLang: Lang = isGreeting ? activeLang : storedEntry?.lang ?? cached?.lang ?? activeLang;
     const controller = new AbortController();
     abortRef.current = controller;
     setState('thinking');
 
     void (async () => {
       try {
-        const res = await synthesizeTts({ text: ttsInput, signal: controller.signal });
+        const res = await synthesizeTts({ text: ttsInput, lang: ttsLang, signal: controller.signal });
         if (controller.signal.aborted) return;
         audioCacheRef.current.set(lastAnswer.id, {
           audioBase64: res.audio_base64,
           ttsText: ttsInput,
+          lang: ttsLang,
         });
         await playAudioResponse(lastAnswer.text, res.audio_base64);
       } catch {
@@ -735,7 +753,6 @@ export function useVoiceAgent(lang: Lang = 'ta'): VoiceAgent {
     primeWebAudio,
     speakFallbackTimerOnly,
     stopHighlightLoop,
-    stored,
   ]);
 
   const forceState = useCallback(
@@ -777,15 +794,20 @@ export function useVoiceAgent(lang: Lang = 'ta'): VoiceAgent {
     ],
   );
 
-  /* Switching language mid-answer stops old speech; the caption re-renders if bilingual. */
+  /* Switching language mid-turn cleanly resets active speech/recording/in-flight requests while keeping conversation history. */
   const prevLang = useRef(lang);
   useEffect(() => {
     if (prevLang.current === lang) return;
     prevLang.current = lang;
-    if (stateRef.current === 'speaking') {
+    listeningTokenRef.current += 1;
+    cancelInFlightRequest();
+    if (stateRef.current === 'listening') {
+      void recorder.stop().catch(() => {});
+    }
+    if (stateRef.current !== 'idle') {
       goIdle();
     }
-  }, [lang, goIdle]);
+  }, [lang, cancelInFlightRequest, goIdle, recorder]);
 
   useEffect(
     () => () => {

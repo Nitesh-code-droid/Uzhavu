@@ -1,0 +1,9 @@
+kokoro-onnx
+fastapi
+uvicorn
+python-multipart
+requests
+av
+soundfile
+numpy
+scipy

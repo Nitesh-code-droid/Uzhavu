@@ -18,6 +18,8 @@ logger = logging.getLogger(__name__)
 
 _DECIMAL_RE = re.compile(r"\b\d+\.\d+\b")
 _INTEGER_RE = re.compile(r"\b\d[\d,]*\b")
+_RANGE_RE = re.compile(r"(\d+)\s*[-–—]\s*(\d+)")
+_PERCENT_RE = re.compile(r"(\d+(?:\.\d+)?)\s*%")
 _MULTI_SPACE_RE = re.compile(r"\s+")
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
 
@@ -39,10 +41,13 @@ def normalize_tamil_text(text: str) -> str:
         return ""
 
     text = text.replace("।", ".").replace("|", ".").replace("꯫", ".")
+    text = text.replace("–", " முதல் ").replace("—", ", ")
     text = re.sub(r"\.\.+", ".", text)
     for bracket in ("(", ")", "{", "}", "[", "]"):
         text = text.replace(bracket, ", ")
     text = text.replace(";", ",")
+    text = _PERCENT_RE.sub(r"\1 சதவீதம்", text)
+    text = _RANGE_RE.sub(r"\1 முதல் \2", text)
 
     # Convert decimals like 12.5 -> "12 புள்ளி 5" before integer conversion
     def _replace_decimal(match: re.Match[str]) -> str:

@@ -29,25 +29,31 @@ export interface TtsOnlyResponse {
   content_type: string;
 }
 
-const DEFAULT_ENGINE_PORT = 8000;
+const DEFAULT_TA_PORT = 8000;
+const DEFAULT_EN_PORT = 8001;
 const DEFAULT_SPEAKER: 'male' = 'male';
 
 /**
- * Resolve the local `engine1` FastAPI base URL for Web, iOS/Android simulators,
- * and physical phones running Expo Go on the same LAN.
+ * Resolve the `engine1` (Tamil, :8000) or `engine2` (English, :8001) FastAPI base URL
+ * for Web, iOS/Android simulators, and physical phones running Expo Go on the same LAN.
  */
-export function getEngineBaseUrl(): string {
-  const override = process.env.EXPO_PUBLIC_ENGINE_URL?.trim();
+export function getEngineBaseUrl(lang: Lang = 'ta'): string {
+  const override =
+    lang === 'en'
+      ? process.env.EXPO_PUBLIC_ENGINE_EN_URL?.trim()
+      : process.env.EXPO_PUBLIC_ENGINE_URL?.trim();
   if (override) {
     return override.replace(/\/+$/, '');
   }
+
+  const port = lang === 'en' ? DEFAULT_EN_PORT : DEFAULT_TA_PORT;
 
   if (Platform.OS === 'web') {
     const host =
       typeof window !== 'undefined' && window.location?.hostname
         ? window.location.hostname
         : 'localhost';
-    return `http://${host}:${DEFAULT_ENGINE_PORT}`;
+    return `http://${host}:${port}`;
   }
 
   const extra = Constants.manifest2?.extra as { expoGo?: { debuggerHost?: string } } | undefined;
@@ -60,7 +66,7 @@ export function getEngineBaseUrl(): string {
     host = '10.0.2.2';
   }
 
-  return `http://${host}:${DEFAULT_ENGINE_PORT}`;
+  return `http://${host}:${port}`;
 }
 
 async function parseErrorMessage(response: Response): Promise<string> {
@@ -83,7 +89,7 @@ export async function sendVoiceTurn(params: {
   history: HistoryTurn[];
   signal?: AbortSignal;
 }): Promise<EngineTurnResponse> {
-  const baseUrl = getEngineBaseUrl();
+  const baseUrl = getEngineBaseUrl(params.lang);
   const form = new FormData();
 
   if (Platform.OS === 'web') {
@@ -146,7 +152,7 @@ export async function sendTextTurn(params: {
   history: HistoryTurn[];
   signal?: AbortSignal;
 }): Promise<EngineTurnResponse> {
-  const baseUrl = getEngineBaseUrl();
+  const baseUrl = getEngineBaseUrl(params.lang);
   const response = await fetch(`${baseUrl}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -167,13 +173,14 @@ export async function sendTextTurn(params: {
 }
 
 /**
- * Synthesize Tamil speech WAV on demand (male voice).
+ * Synthesize Tamil (`engine1`) or English (`engine2`) speech WAV on demand.
  */
 export async function synthesizeTts(params: {
   text: string;
+  lang?: Lang;
   signal?: AbortSignal;
 }): Promise<TtsOnlyResponse> {
-  const baseUrl = getEngineBaseUrl();
+  const baseUrl = getEngineBaseUrl(params.lang ?? 'ta');
   const response = await fetch(`${baseUrl}/api/tts?format=json`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

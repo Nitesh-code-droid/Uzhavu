@@ -170,23 +170,23 @@ class TestFastAPIServer(unittest.TestCase):
 
 class TestCohereLLMParser(unittest.TestCase):
     def test_extract_text_blocks_ignores_thinking(self) -> None:
-        from tamil_speech.llm import _extract_text_blocks, _parse_bilingual_json
+        from tamil_speech.llm import _clean_spoken_text, _extract_text_blocks
 
         payload = {
             "message": {
                 "role": "assistant",
                 "content": [
                     {"type": "thinking", "thinking": "Internal reasoning"},
-                    {"type": "text", "text": "வணக்கம் நண்பா! நாளை காலை உரம் போடுங்கள்."},
+                    {"type": "text", "text": "**வணக்கம் நண்பா!** நாளை காலை உரம் போடுங்கள்."},
                 ],
             }
         }
         extracted = _extract_text_blocks(payload)
-        self.assertEqual(extracted, "வணக்கம் நண்பா! நாளை காலை உரம் போடுங்கள்.")
+        self.assertEqual(_clean_spoken_text(extracted), "வணக்கம் நண்பா! நாளை காலை உரம் போடுங்கள்.")
 
-        disp, ta = _parse_bilingual_json('```json\n{"display": "Water early morning.", "tts_tamil": "காலை நேரத்தில் தண்ணீர் பாய்ச்சுங்கள்."}\n```')
-        self.assertEqual(disp, "Water early morning.")
-        self.assertEqual(ta, "காலை நேரத்தில் தண்ணீர் பாய்ச்சுங்கள்.")
+        normalized = normalize_tamil_text("30–45 நாட்கள் 50%")
+        self.assertIn("முப்பது முதல் நாற்பத்து ஐந்து", normalized)
+        self.assertIn("ஐம்பது சதவீதம்", normalized)
 
 
 if __name__ == "__main__":

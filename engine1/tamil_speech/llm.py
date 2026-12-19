@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import re
 import time
 from dataclasses import dataclass
@@ -12,27 +11,22 @@ import requests
 
 from .config import COHERE_API_URL, get_cohere_api_key, get_cohere_model
 
-_MARKDOWN_NOISE_RE = re.compile(r"[*_`#]+")
+_MARKDOWN_NOISE_RE = re.compile(r"[*_`#•]+")
 _MULTI_SPACE_RE = re.compile(r"\s+")
-_ENGLISH_LETTERS_RE = re.compile(r"[A-Za-z]")
+_TAMIL_CHAR_RE = re.compile(r"[\u0B80-\u0BFF]")
+_ASCII_LETTERS_RE = re.compile(r"[A-Za-z]+")
 
 FARMER_SYSTEM_PROMPT_TA = (
-    "நீங்கள் 'உழவு' — தமிழ்நாட்டைச் சேர்ந்த அனுபவமுள்ள, அன்பான ஒரு உழவன் மற்றும் வேளாண் ஆலோசகர். "
-    "சக விவசாயியிடம் வயல் வரப்பில் நின்று பேசுவது போல இயல்பாகவும், மரியாதையாகவும், நம்பிக்கை தரும் விதமாகவும் பேசுங்கள். "
-    "நெல், காய்கறிகள், பயிர் பாதுகாப்பு, மண் வளம், நீர் மேலாண்மை, உரம், இயற்கை விவசாயம் மற்றும் வானிலை சார்ந்த "
-    "நடைமுறை ஆலோசனைகளைத் தெளிவாகக் கொடுங்கள். "
-    "மிக முக்கியம்: பதில் 2 முதல் 3 சிறிய, தெளிவான பேச்சு வாக்கியங்களில் இருக்க வேண்டும். "
-    "எந்த ஆங்கில எழுத்துக்களும் (A-Z), புல்லட் புள்ளிகளும், மார்க்டவுன் குறியீடுகளும் (*, #, -) அல்லது எமோஜிகளும் பயன்படுத்த வேண்டாம்; "
-    "என்.பி.கே, பி.ஹெச், கிலோ, ஏக்கர், லிட்டர் போன்ற சொற்களையும் தமிழ் எழுத்துக்களிலேயே எழுதுங்கள்."
-)
-
-FARMER_SYSTEM_PROMPT_EN = (
-    "You are 'Uzhavu', a warm, experienced Tamil Nadu farmer and practical farming advisor speaking to a fellow farmer. "
-    "Give clear, down-to-earth, actionable farming advice on crops, paddy, soil health, irrigation, pests, fertilizers, "
-    "organic practices, and weather precautions in 2 to 3 short spoken sentences without markdown, bullet points, or emojis. "
-    "Return ONLY valid JSON with two string fields: "
-    '{"display": "<your concise advice in simple spoken English>", '
-    '"tts_tamil": "<accurate natural translation of the exact same advice in pure Tamil script with no English letters A-Z>"}.'
+    "நீங்கள் 'உழவு', தமிழ்நாட்டைச் சேர்ந்த அனுபவமுள்ள, அன்பான உழவர் மற்றும் வேளாண் ஆலோசகர். "
+    "சக விவசாயியிடம் வயல் வரப்பில் நின்று பேசுவது போல இயல்பான, எளிமையான பேச்சுத் தமிழில் மரியாதையுடன் பேசுங்கள். "
+    "நெல், காய்கறிகள், பயிர் பாதுகாப்பு, வேப்பெண்ணெய், இயற்கை உரம், மண் வளம், நீர் மேலாண்மை மற்றும் மழைக்காலப் பாதுகாப்பு "
+    "குறித்து நடைமுறை ஆலோசனைகளைத் தெளிவாகக் கொடுங்கள். "
+    "மிக முக்கிய விதி: முந்தைய உரையாடல் ஆங்கிலத்தில் இருந்தாலும் சரி, கேள்வியில் ஆங்கிலச் சொற்கள் இருந்தாலும் சரி, "
+    "நீங்கள் எப்போதும் இயல்பான, சரியான தமிழ் எழுத்துக்களில் மட்டுமே பதில் அளிக்க வேண்டும். "
+    "பதில் 2 முதல் 3 சிறிய வாக்கியங்களில் மட்டுமே இருக்க வேண்டும். "
+    "புதிய செயற்கைச் சொற்கள் உருவாக்காமல் எளிய, வழக்கமான தமிழ் வேளாண் சொற்களைப் பயன்படுத்துங்கள். "
+    "ஆங்கில எழுத்துக்கள், புல்லட் புள்ளிகள், மார்க்டவுன் குறியீடுகள் அல்லது எமோஜிகள் பயன்படுத்த வேண்டாம்; "
+    "அளவுகளை கிலோ, ஏக்கர், லிட்டர், சதவீதம், நாட்கள் எனத் தமிழிலேயே எழுதுங்கள்."
 )
 
 
@@ -48,7 +42,7 @@ class LLMResult:
 
 def _clean_spoken_text(text: str) -> str:
     cleaned = _MARKDOWN_NOISE_RE.sub(" ", text or "")
-    cleaned = cleaned.replace("•", " ").replace("—", ", ")
+    cleaned = cleaned.replace("—", ", ").replace("–", " முதல் ")
     return _MULTI_SPACE_RE.sub(" ", cleaned).strip()
 
 
@@ -70,29 +64,8 @@ def _extract_text_blocks(payload: Mapping[str, object]) -> str:
     return "\n".join(parts).strip()
 
 
-def _parse_bilingual_json(raw_text: str) -> tuple[str, str]:
-    candidate = raw_text.strip()
-    if candidate.startswith("```"):
-        candidate = re.sub(r"^```(?:json)?\s*|\s*```$", "", candidate, flags=re.IGNORECASE | re.DOTALL).strip()
-    try:
-        parsed = json.loads(candidate)
-    except Exception:
-        match = re.search(r"\{.*\}", candidate, flags=re.DOTALL)
-        if not match:
-            return _clean_spoken_text(raw_text), ""
-        try:
-            parsed = json.loads(match.group(0))
-        except Exception:
-            return _clean_spoken_text(raw_text), ""
-    if not isinstance(parsed, Mapping):
-        return _clean_spoken_text(raw_text), ""
-    display = _clean_spoken_text(str(parsed.get("display", "")))
-    tts_tamil = _clean_spoken_text(str(parsed.get("tts_tamil", "")))
-    return display or _clean_spoken_text(raw_text), tts_tamil
-
-
 class CohereFarmerAdvisor:
-    """Calls Cohere Chat v2 (`command-a-plus-05-2026`) sequentially after STT."""
+    """Calls Cohere Chat v2 (`command-a-plus-05-2026`) sequentially after STT for Tamil replies."""
 
     def __init__(
         self,
@@ -118,34 +91,7 @@ class CohereFarmerAdvisor:
     def is_configured(self) -> bool:
         return bool(self.api_key)
 
-    def advise(
-        self,
-        user_text: str,
-        lang: str = "ta",
-        history: Optional[Sequence[Mapping[str, str]]] = None,
-    ) -> LLMResult:
-        """Analyze the farmer's question with Cohere and return spoken advice."""
-        prompt = (user_text or "").strip()
-        if not prompt:
-            raise ValueError("User text must not be empty.")
-        if not self.api_key:
-            raise RuntimeError("COHERE_API_KEY is not configured.")
-
-        normalized_lang = "en" if str(lang).lower().startswith("en") else "ta"
-        system_prompt = FARMER_SYSTEM_PROMPT_EN if normalized_lang == "en" else FARMER_SYSTEM_PROMPT_TA
-
-        messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
-        if history:
-            for item in list(history)[-8:]:
-                role = item.get("role", "user")
-                if role not in ("user", "assistant"):
-                    continue
-                content = (item.get("text") or item.get("content") or "").strip()
-                if content:
-                    messages.append({"role": role, "content": content})
-        messages.append({"role": "user", "content": prompt})
-
-        start = time.perf_counter()
+    def _call_cohere(self, messages: list[dict[str, str]]) -> str:
         try:
             response = requests.post(
                 self.api_url,
@@ -161,7 +107,6 @@ class CohereFarmerAdvisor:
             )
         except requests.RequestException as exc:
             raise RuntimeError(f"Failed to reach Cohere API: {exc}") from exc
-        elapsed = time.perf_counter() - start
 
         if response.status_code >= 400:
             raise RuntimeError(f"Cohere API error ({response.status_code}): {response.text[:400]}")
@@ -169,23 +114,52 @@ class CohereFarmerAdvisor:
         raw_text = _extract_text_blocks(response.json())
         if not raw_text:
             raise RuntimeError("Cohere API returned an empty text response.")
+        return raw_text
 
-        if normalized_lang == "en":
-            display_text, tts_tamil = _parse_bilingual_json(raw_text)
-            tts_text = tts_tamil
-            if not tts_text or _ENGLISH_LETTERS_RE.sub("", tts_text).strip() == "":
-                tts_text = "உங்கள் கேள்விக்கான பதில் திரையில் காட்டப்பட்டுள்ளது."
-            return LLMResult(
-                text=display_text,
-                tts_text=tts_text,
-                model=self.model,
-                elapsed_seconds=round(elapsed, 3),
+    def advise(
+        self,
+        user_text: str,
+        lang: str = "ta",
+        history: Optional[Sequence[Mapping[str, str]]] = None,
+    ) -> LLMResult:
+        """Analyze the farmer's question with Cohere and return natural spoken Tamil advice."""
+        prompt = (user_text or "").strip()
+        if not prompt:
+            raise ValueError("User text must not be empty.")
+        if not self.api_key:
+            raise RuntimeError("COHERE_API_KEY is not configured.")
+
+        messages: list[dict[str, str]] = [{"role": "system", "content": FARMER_SYSTEM_PROMPT_TA}]
+        if history:
+            for item in list(history)[-8:]:
+                role = item.get("role", "user")
+                if role not in ("user", "assistant"):
+                    continue
+                content = (item.get("text") or item.get("content") or "").strip()
+                if content:
+                    messages.append({"role": role, "content": content})
+        messages.append({"role": "user", "content": prompt})
+
+        start = time.perf_counter()
+        raw_text = self._call_cohere(messages)
+
+        # Guard against mixed-language history causing an English reply in Tamil mode.
+        if not _TAMIL_CHAR_RE.search(raw_text):
+            messages.append({"role": "assistant", "content": raw_text})
+            messages.append(
+                {
+                    "role": "user",
+                    "content": "இந்த பதிலை எளிய, இயல்பான தமிழில் மட்டுமே எழுதுங்கள். ஆங்கில எழுத்துக்கள் வேண்டாம்.",
+                }
             )
+            raw_text = self._call_cohere(messages)
 
+        elapsed = time.perf_counter() - start
         clean_ta = _clean_spoken_text(raw_text)
+        tts_safe = _MULTI_SPACE_RE.sub(" ", _ASCII_LETTERS_RE.sub(" ", clean_ta)).strip()
         return LLMResult(
             text=clean_ta,
-            tts_text=clean_ta,
+            tts_text=tts_safe or clean_ta,
             model=self.model,
             elapsed_seconds=round(elapsed, 3),
         )
